@@ -1,0 +1,68 @@
+/* The sockets: what space the bone is in, the choice of where and what to attach, the list of what is attached, and the sliders of its offset. */
+#sockets {
+  display: grid;
+  gap: 8px;
+}
+.socket-space {
+  padding: 6px 8px;
+  background: var(--bg);
+  border: 1px solid var(--panel-edge);
+  border-radius: 6px;
+}
+.attachments {
+  display: grid;
+  gap: 4px;
+}
+.attachment {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 24px;
+  gap: 4px;
+  align-items: center;
+  padding: 4px;
+  background: var(--bg);
+  border: 1px solid var(--panel-edge);
+  border-radius: 6px;
+}
+.attachment.selected {
+  border-color: #ffd35a;
+}
+.attachment select,
+.adding select {
+  min-width: 0;
+  padding: 3px 4px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--panel-edge);
+  border-radius: 4px;
+  font: 12px var(--font);
+}
+button.adjust {
+  padding: 4px 6px;
+  text-align: left;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  border-radius: 4px;
+  font: 700 12px var(--mono);
+  cursor: pointer;
+}
+button.adjust:hover {
+  background: var(--panel);
+}
+.offset-editor {
+  display: grid;
+  gap: 4px;
+}
+.offset-editor h3 {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #ffd35a;
+}
+.offset-editor input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+#sockets .player-controls > *,
+.offset-editor .slider {
+  min-width: 0;
+}

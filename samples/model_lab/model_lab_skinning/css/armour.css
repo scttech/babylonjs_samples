@@ -1,0 +1,52 @@
+/* The armour: a checkbox for each piece with how well it fits, a thickness slider, and the weights switch with its legend. */
+#armour {
+  display: grid;
+  gap: 8px;
+}
+.pieces {
+  display: grid;
+  gap: 4px;
+}
+.piece {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  column-gap: 6px;
+  align-items: start;
+}
+.piece input[type="checkbox"] {
+  margin: 2px 0 0;
+}
+.piece-name {
+  font-size: 13px;
+}
+.piece-fit {
+  grid-column: 2;
+  color: var(--ink-dim);
+  font-size: 11px;
+}
+.piece-fit:empty {
+  display: none;
+}
+.legend {
+  height: 10px;
+  border-radius: 5px;
+  border: 1px solid var(--panel-edge);
+}
+.legend-words {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-dim);
+  font-size: 11px;
+}
+#armour .player-controls > * {
+  min-width: 0;
+}
+#armour .message:empty {
+  display: none;
+}
+.piece,
+.piece-name,
+.piece-fit {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

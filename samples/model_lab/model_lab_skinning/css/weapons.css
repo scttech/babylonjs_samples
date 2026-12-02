@@ -1,0 +1,42 @@
+/* The weapons: which hand is the main one, the two slots, and the readouts of how it is held. */
+#weapons {
+  display: grid;
+  gap: 8px;
+}
+#weapons select {
+  min-width: 0;
+  padding: 4px 6px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--panel-edge);
+  border-radius: 6px;
+  font: 13px var(--font);
+}
+.slots {
+  display: grid;
+  gap: 6px;
+}
+.slot {
+  display: grid;
+  grid-template-columns: 78px 1fr 58px;
+  gap: 6px;
+  align-items: center;
+}
+.slot-label {
+  color: var(--ink-dim);
+  font-size: 12px;
+}
+button.small.wide {
+  width: auto;
+  padding: 4px 6px;
+}
+button.small:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#weapons .message:empty {
+  display: none;
+}
+#weapons .player-controls > * {
+  min-width: 0;
+}

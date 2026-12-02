@@ -1,0 +1,279 @@
+QUnit.module("the body of the fire bender, as a skin", (hooks) => {
+  let engine, scene, container, body, skin, tree;
+  hooks.before(async () => {
+    engine = new BABYLON.NullEngine();
+    scene = new BABYLON.Scene(engine);
+    ({ container } = await loadModelFile(scene, "../assets/characters/fire.glb"));
+    showModel(container);
+    body = container.meshes.find((mesh) => mesh.skeleton && mesh.getTotalVertices() > 100);
+    skin = readSkin(body);
+    tree = boneTree(container.skeletons[0]);
+  });
+  hooks.after(() => {
+    scene.dispose();
+    engine.dispose();
+  });
+
+  QUnit.test("a body that can be read has no problems, and a plain box says what is wrong with it", (assert) => {
+    assert.deepEqual(skinProblems(body), []);
+    const box = BABYLON.MeshBuilder.CreateBox("box", { size: 1 }, scene);
+    const problems = skinProblems(box);
+    assert.ok(problems.some((p) => p.includes("no skeleton")) && problems.some((p) => p.includes("no bone weights")));
+    box.dispose();
+  });
+
+  QUnit.test("every point has four influences, and the weights of a point add up to 1", (assert) => {
+    assert.strictEqual(skin.count, 16428);
+    assert.strictEqual(skin.indices.length, skin.count * SKIN_INFLUENCES);
+    for (let v = 0; v < skin.count; v++) {
+      const sum = skin.weights[v * 4] + skin.weights[v * 4 + 1] + skin.weights[v * 4 + 2] + skin.weights[v * 4 + 3];
+      if (Math.abs(sum - 1) > 1e-3) return assert.ok(false, `point ${v} adds up to ${sum}`);
+    }
+    assert.ok(true, "all of them");
+  });
+
+  QUnit.test("every bone that is named is one of the skeleton's twenty-four", (assert) => {
+    assert.ok(Math.max(...skin.indices) <= 23 && Math.min(...skin.indices) >= 0);
+  });
+
+  QUnit.test("the points are in metres, from the floor to the top of the head, though the bones are in centimetres: the inverse bind matrices carry the hundred", (assert) => {
+    let low = Infinity;
+    let high = -Infinity;
+    for (let v = 0; v < skin.count; v++) {
+      low = Math.min(low, skin.positions[v * 3 + 1]);
+      high = Math.max(high, skin.positions[v * 3 + 1]);
+    }
+    assert.ok(Math.abs(low) < 0.01 && Math.abs(high - 1.8) < 0.01, `${low} to ${high}`);
+    const hips = container.skeletons[0].bones[findBone(tree, "Hips")];
+    const hipsHeight = Math.abs(hips.getAbsoluteInverseBindMatrix().getTranslation().y);
+    assert.ok(hipsHeight > 100 && hipsHeight < 110, `the inverse bind matrix puts the hips at ${hipsHeight}: centimetres`);
+  });
+
+  QUnit.test("the right hand's points are on the negative x side: the body's points are in the same mirror as everything else in the model", (assert) => {
+    const group = vertexGroup(skin, [findBone(tree, "RightHand")], 0.5);
+    const meanX = group.reduce((sum, v) => sum + skin.positions[v * 3], 0) / group.length;
+    assert.ok(meanX < -0.3, `${meanX}`);
+  });
+
+  QUnit.test("the points that the head bone mostly moves are the head: they are all above the shoulders", (assert) => {
+    const group = vertexGroup(skin, [findBone(tree, "Head")], 0.6);
+    assert.ok(group.length > 800 && group.length < 3000, `${group.length}`);
+    for (const v of group) if (skin.positions[v * 3 + 1] < 1.4) return assert.ok(false, `point ${v} is at ${skin.positions[v * 3 + 1]}`);
+    assert.ok(true);
+  });
+
+  QUnit.test("the weight of the forearm bone is all of it in the middle of the forearm and nothing on the other side of the body", (assert) => {
+    const weights = weightOnBone(skin, findBone(tree, "RightForeArm"));
+    assert.ok(Math.max(...weights) > 0.99);
+    let farSide = 0;
+    for (let v = 0; v < skin.count; v++) if (skin.positions[v * 3] > 0.1) farSide += weights[v];
+    assert.ok(farSide < 1e-6, `${farSide}`);
+  });
+
+  QUnit.test("the points of a hand fit a box that is about as long as a hand, with its long axis pointing down the arm", (assert) => {
+    const group = vertexGroup(skin, [findBone(tree, "RightHand")], 0.5);
+    const frame = frameOf(skin.positions, group, "pca");
+    assert.ok(frame.half[0] > 0.06 && frame.half[0] < 0.14, `half-length ${frame.half[0]}`);
+    assert.ok(frame.half[0] > frame.half[1] && frame.half[1] >= frame.half[2]);
+  });
+});
+
+QUnit.module("ARMOUR_PIECES", (hooks) => {
+  let engine, scene, container, tree;
+  hooks.before(async () => {
+    engine = new BABYLON.NullEngine();
+    scene = new BABYLON.Scene(engine);
+    ({ container } = await loadModelFile(scene, "../assets/characters/fire.glb"));
+    tree = boneTree(container.skeletons[0]);
+  });
+  hooks.after(() => {
+    scene.dispose();
+    engine.dispose();
+  });
+
+  QUnit.test("each piece has an id, a label, bones, a shape that exists, an axis mode, a weight and a gap, and no two ids match", (assert) => {
+    const ids = ARMOUR_PIECES.map((piece) => piece.id);
+    assert.strictEqual(new Set(ids).size, ids.length);
+    for (const piece of ARMOUR_PIECES) {
+      assert.ok(piece.label.length > 0 && piece.bones.length > 0, piece.id);
+      assert.true(Object.hasOwn(ARMOUR_SHAPES, piece.shape), piece.id);
+      assert.true(piece.axis === "pca" || piece.axis === "y", piece.id);
+      assert.ok(piece.minWeight > 0 && piece.minWeight <= 1 && piece.margin > 0, piece.id);
+      assert.strictEqual(piece.color.length, 3, piece.id);
+    }
+  });
+
+  QUnit.test("the lab's characters have the bones for every piece", (assert) => {
+    for (const piece of ARMOUR_PIECES) assert.ok(pieceBones(tree, piece) !== null, piece.id);
+  });
+
+  QUnit.test("a model with other names for its bones cannot wear a piece, and is told so by there being no bones", (assert) => {
+    const other = boneTree(fakeSkeleton([["root", null], ["hand.R", 0]]));
+    for (const piece of ARMOUR_PIECES) assert.strictEqual(pieceBones(other, piece), null, piece.id);
+  });
+
+  QUnit.test("findPiece finds one by id, and nothing for any other word", (assert) => {
+    assert.strictEqual(findPiece("helmet").label, "Helmet");
+    assert.strictEqual(findPiece("toString"), null);
+    assert.strictEqual(findPiece("crown"), null);
+  });
+});
+
+QUnit.module("ArmourSet, on the real fire bender", (hooks) => {
+  let engine, scene, container, body, tree, set, player;
+  hooks.beforeEach(async () => {
+    engine = new BABYLON.NullEngine();
+    scene = new BABYLON.Scene(engine);
+    new BABYLON.ArcRotateCamera("camera", 0, 1, 5, BABYLON.Vector3.Zero(), scene);
+    ({ container } = await loadModelFile(scene, "../assets/characters/fire.glb"));
+    showModel(container);
+    body = container.meshes.find((mesh) => mesh.skeleton && mesh.getTotalVertices() > 100);
+    tree = boneTree(container.skeletons[0]);
+    set = new ArmourSet(scene, body, tree);
+    player = new ClipPlayer(container.animationGroups);
+    scene.render();
+  });
+  hooks.afterEach(() => {
+    set.dispose();
+    player.dispose();
+    scene.dispose();
+    engine.dispose();
+  });
+
+  QUnit.test("every piece is available to this model", (assert) => {
+    assert.strictEqual(set.available().length, ARMOUR_PIECES.length);
+  });
+
+  QUnit.test("a piece is a skinned mesh that shares the body's skeleton, with four influences and weights that add up to 1", (assert) => {
+    assert.ok(set.put("helmet"));
+    const mesh = set.worn.get("helmet").mesh;
+    const kind = BABYLON.VertexBuffer;
+    assert.strictEqual(mesh.skeleton, body.skeleton);
+    assert.strictEqual(mesh.numBoneInfluencers, 4);
+    const weights = mesh.getVerticesData(kind.MatricesWeightsKind);
+    const indices = mesh.getVerticesData(kind.MatricesIndicesKind);
+    assert.strictEqual(weights.length, mesh.getTotalVertices() * 4);
+    for (let v = 0; v < mesh.getTotalVertices(); v++) {
+      assert.ok(Math.abs(weights[v * 4] + weights[v * 4 + 1] + weights[v * 4 + 2] + weights[v * 4 + 3] - 1) < 1e-3, `point ${v}`);
+      if (v > 5) break;
+    }
+    assert.ok(Math.max(...indices) <= 23);
+  });
+
+  QUnit.test("a piece stands where the body stands: the same parent and the same size, so that the same bone matrices put it in the same space", (assert) => {
+    set.put("chest");
+    const mesh = set.worn.get("chest").mesh;
+    assert.strictEqual(mesh.parent, body.parent);
+    assert.deepEqual(mesh.scaling.asArray(), body.scaling.asArray());
+    assert.true(mesh.alwaysSelectAsActiveMesh);
+    assert.false(mesh.isPickable);
+  });
+
+  QUnit.test("every piece can be put on, and each fits its region: the middle of the body's region is inside the piece's box", (assert) => {
+    for (const piece of ARMOUR_PIECES) {
+      const stats = set.put(piece.id);
+      assert.ok(stats, piece.id);
+      const group = vertexGroup(set.skin, pieceBones(tree, piece), piece.minWeight);
+      const centre = [0, 1, 2].map((a) => group.reduce((sum, v) => sum + set.skin.positions[v * 3 + a], 0) / group.length);
+      const box = set.worn.get(piece.id).mesh.getBoundingInfo().boundingBox;
+      const inside = [0, 1, 2].every((a) => centre[a] >= box.minimum.asArray()[a] && centre[a] <= box.maximum.asArray()[a]);
+      assert.true(inside, `${piece.id}`);
+    }
+  });
+
+  QUnit.test("the fit is measured: how far, on average and at worst, the new points were from the body points whose weights they copied", (assert) => {
+    const stats = set.put("gloveRight");
+    assert.ok(stats.points > 100 && stats.triangles > 100 && stats.bodyPoints > 300);
+    assert.ok(stats.meanDistance > 0 && stats.meanDistance < 0.06, `${stats.meanDistance}`);
+    assert.ok(stats.maxDistance >= stats.meanDistance && stats.maxDistance < 0.12, `${stats.maxDistance}`);
+  });
+
+  QUnit.test("a piece that is already on is not made again", (assert) => {
+    const first = set.put("helmet");
+    const mesh = set.worn.get("helmet").mesh;
+    assert.strictEqual(set.put("helmet"), first);
+    assert.strictEqual(set.worn.get("helmet").mesh, mesh);
+  });
+
+  QUnit.test("a piece that is not in the table cannot be put on", (assert) => {
+    assert.strictEqual(set.put("crown"), null);
+    assert.strictEqual(set.put("toString"), null);
+    assert.strictEqual(set.worn.size, 0);
+  });
+
+  QUnit.test("taking a piece off throws it and its material away, and the scene is as it was", (assert) => {
+    const meshes = scene.meshes.length;
+    const materials = scene.materials.length;
+    set.put("bracerLeft");
+    assert.true(set.isWorn("bracerLeft"));
+    set.take("bracerLeft");
+    assert.false(set.isWorn("bracerLeft"));
+    assert.strictEqual(scene.meshes.length, meshes);
+    assert.strictEqual(scene.materials.length, materials);
+    set.take("bracerLeft");
+  });
+
+  QUnit.test("a thicker piece stands further from the body: it is bigger, in proportion", (assert) => {
+    set.put("gloveRight");
+    const widthOf = () => set.worn.get("gloveRight").mesh.getBoundingInfo().boundingBox.extendSize.x;
+    const thin = widthOf();
+    set.setThickness(3);
+    assert.true(set.isWorn("gloveRight"), "and it is still on");
+    assert.ok(widthOf() > thin);
+    set.setThickness(0.5);
+    assert.ok(widthOf() < thin);
+  });
+
+  QUnit.test("the thickness is held between its limits", (assert) => {
+    set.setThickness(99);
+    assert.strictEqual(set.thickness, ARMOUR_LIMITS.thickness.max);
+    set.setThickness(NaN);
+    assert.strictEqual(set.thickness, ARMOUR_LIMITS.thickness.start);
+  });
+
+  QUnit.test("take all off empties the set, and the scene is as it was", (assert) => {
+    const meshes = scene.meshes.length;
+    ARMOUR_PIECES.forEach((piece) => set.put(piece.id));
+    set.takeAll();
+    assert.strictEqual(set.worn.size, 0);
+    assert.strictEqual(scene.meshes.length, meshes);
+  });
+
+  // The proof that it bends: skin the body and a glove by the skeleton, on the computer's own processor (Babylon.js does it on the graphics card, where a test cannot see it),
+  // at two moments of a clip. The hand has moved a long way between them. The glove must have moved with it. (The numbers that come out are in centimetres, the bones' own units.)
+  QUnit.test("the armour bends with the body: when the hand moves a long way in a punch, the glove goes with it", (assert) => {
+    set.put("gloveRight");
+    const glove = set.worn.get("gloveRight").mesh;
+    const group = vertexGroup(set.skin, [findBone(tree, "RightHand")], 0.5);
+    const skinned = () => {
+      scene.render();
+      // A clone shares its points with the mesh that it was made from, and skinning changes the points: so each copy is given points of its own first, or the skinning would
+      // be done to the real body, again and again.
+      const copyBody = body.clone("cpu-body");
+      const copyGlove = glove.clone("cpu-glove");
+      copyBody.makeGeometryUnique();
+      copyGlove.makeGeometryUnique();
+      copyBody.applySkeleton(copyBody.skeleton);
+      copyGlove.applySkeleton(copyGlove.skeleton);
+      const kind = BABYLON.VertexBuffer;
+      const bodyPositions = copyBody.getVerticesData(kind.PositionKind);
+      const glovePositions = copyGlove.getVerticesData(kind.PositionKind);
+      const centroid = (positions, list) => [0, 1, 2].map((a) => list.reduce((sum, v) => sum + positions[v * 3 + a], 0) / list.length);
+      const result = { hand: centroid(bodyPositions, group), glove: centroid(glovePositions, Array.from({ length: glovePositions.length / 3 }, (_, i) => i)) };
+      copyBody.dispose();
+      copyGlove.dispose();
+      return result;
+    };
+    player.play("Punch_Combo");
+    player.seek(0.1);
+    const rest = skinned();
+    player.seek(0.9);
+    const punch = skinned();
+    const move = (a, b) => a.map((value, i) => b[i] - value);
+    const handMove = move(rest.hand, punch.hand);
+    const gloveMove = move(rest.glove, punch.glove);
+    const length = (v) => Math.hypot(...v);
+    assert.ok(length(handMove) > 15, `the hand moved ${length(handMove).toFixed(1)} cm`);
+    assert.ok(length(handMove.map((value, i) => value - gloveMove[i])) < 5, `the glove moved ${length(gloveMove).toFixed(1)} cm, and the hand ${length(handMove).toFixed(1)} cm`);
+  });
+});
