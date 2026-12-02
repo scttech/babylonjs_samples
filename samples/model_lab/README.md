@@ -21,11 +21,12 @@ Like the other series in this repo, each sample is also a step-by-step tutorial:
 | 3 | [Model Lab Animations](model_lab_animations/README.md) ([tutorial](model_lab_animations/TUTORIAL.md)) | What a clip is made of (tracks, keyframes, frames and a frame rate); a player with play, pause, step, scrub, speed and loop; cross-fades as two weights that add up to 1; putting a model back in its rest pose; and proof that every clip needs exactly the skeleton's bones |
 | 4 | [Model Lab Sequencer](model_lab_sequencer/README.md) ([tutorial](model_lab_sequencer/TUTORIAL.md)) | Chaining clips: a plan where each step begins before the one before it ends, a pose that is a function of time (so it can be scrubbed), weights that add up to 1 at every moment, why a paused clip ignores its weight, and how the sequencer and the clip player take turns; and how a chain differs from a cross-fade and a layer |
 | 5 | [Model Lab Sockets](model_lab_sockets/README.md) ([tutorial](model_lab_sockets/TUTORIAL.md)) | A socket as three objects (the bone's node, a socket, a holder); why attached props follow a bone with no code; the hundredth and the mirror that every loaded model's bones are inside, how they were found and how a socket undoes them; a bone's axes; offsets in true metres; and finding "the right hand" by more than one name |
-| 6 | Weapons | *(planned)* Swords, axes, a staff and a shield made in code (and your own .glb parts), swapped in the same socket |
-| 7 | Skinned parts | *(planned)* Armour that bends with the body: weights, and fitting a shell to a skeleton |
+| 6 | [Model Lab Weapons](model_lab_weapons/README.md) ([tutorial](model_lab_weapons/TUTORIAL.md)) | A weapon as a shape *and* a grip kept in a table; stances (one hand, two hands, shield, carried); a main and an off hand and handedness; the left-hand grip as a mirror (found by trying all 64 sign combinations); a rig that takes a library of things; detaching without a jump; a thrown rock; and what games do about hands that do not close |
+| 7 | Skinned parts | *(planned)* Armour that bends with the body: weights shown as a colour map, a shell fitted to the skeleton, and a fist-shaped glove that covers the open hand |
 | 8 | Slots | *(planned)* Head, chest, hands, back, two hands; hiding the body under armour; saving a loadout |
 | 9 | Materials | *(planned)* Colours, team tints, swapping a texture, hiding parts |
-| 10 | Animation tools | *(planned)* Does this clip fit this skeleton? Borrowing animations, hand paths, events, layering |
+| 10 | Animation tools | *(planned)* Does this clip fit this skeleton? Borrowing animations, hand paths, events (letting go of a thrown rock), layering with bone masks, and IK (reaching the second hand to a spear) |
+| 11 | Hands, grips and mounts (advanced) | *(planned, waiting for models with more articulation)* Grip poses on finger bones, as a layer chosen by the weapon in the hand; stance animation sets; and **mounts**: a character seated on a vehicle (a seat, grips and pegs as data on each vehicle, the rider attached to the seat, a sitting pose, IK to the handlebars) |
 
 The plan may shift as each step teaches something unexpected.
 
