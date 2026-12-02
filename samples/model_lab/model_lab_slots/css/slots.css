@@ -1,0 +1,50 @@
+/* The slots: a menu for each slot, the switch for hiding the body under the armour, and the buttons to save and load. */
+#slots {
+  display: grid;
+  gap: 8px;
+}
+#slots select {
+  min-width: 0;
+  padding: 4px 6px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--panel-edge);
+  border-radius: 6px;
+  font: 13px var(--font);
+}
+.gear-slots {
+  display: grid;
+  gap: 6px;
+}
+.gear-slot {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 6px;
+  align-items: center;
+}
+.gear-slot-label {
+  color: var(--ink-dim);
+  font-size: 12px;
+}
+#slots .message:empty {
+  display: none;
+}
+#slots .player-controls > * {
+  min-width: 0;
+}
+#slots .file-button {
+  padding: 6px 10px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--panel-edge);
+  border-radius: 6px;
+  font-size: 13px;
+  text-align: center;
+  cursor: pointer;
+}
+#slots .file-button:hover {
+  border-color: var(--accent);
+}
+#slots input[type="file"] {
+  display: none;
+}
